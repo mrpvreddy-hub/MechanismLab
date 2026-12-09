@@ -46,6 +46,7 @@ TAILS = {
 
 
 def learning(
+    code: str,
     category: str,
     introduction: str,
     objective: str,
@@ -59,7 +60,15 @@ def learning(
     limitations: str,
     observations: str,
 ) -> dict[str, str]:
+    from mechanismlab.education.lecture_examples import lecture_note
+
     tail = TAILS.get(category, TAILS["default"])
+    example = lecture_note(code)
+    if example is None:
+        example = (
+            "Worked numbers for this topic are the values in the Results panel. "
+            "An automated test checks the same equations against a known case or a finite difference."
+        )
     return {
         "introduction": introduction,
         "objective": objective,
@@ -72,10 +81,7 @@ def learning(
         "advantages": advantages,
         "limitations": limitations,
         "engineering_observations": observations,
-        "numerical_example": (
-            "Worked numbers for this topic are the values in the Results panel. "
-            "An automated test checks the same equations against a known case or a finite difference."
-        ),
+        "numerical_example": example,
         "practical_experiment": (
             "The experiment record is listed under Virtual Experiments. "
             "The guided observation table, graphs and viva questions are added with the mechanism model."
@@ -122,6 +128,7 @@ def topic(
         "outcomes": outcomes,
         "params": params,
         "learning": learning(
+            code,
             category,
             introduction,
             objective,

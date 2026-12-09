@@ -13,6 +13,8 @@ class Segment:
     x2: float
     y2: float
     role: str = "coupler"
+    z1: float = 0.0
+    z2: float = 0.0
 
 
 @dataclass
@@ -21,6 +23,16 @@ class Pivot:
     x: float
     y: float
     fixed: bool = False
+    z: float = 0.0
+
+
+@dataclass
+class SolidFace:
+    """One face of a solid, in millimetres. The view projects x, y and z."""
+
+    name: str
+    points: tuple[tuple[float, float, float], ...]
+    role: str = "coupler"
 
 
 @dataclass
@@ -56,6 +68,9 @@ class FrameState:
     presentation: str = "model"  # "model" or "dial"
     links: list[Segment] = field(default_factory=list)
     pivots: list[Pivot] = field(default_factory=list)
+    solids: list[SolidFace] = field(default_factory=list)
+    theta_at: tuple[float, float] | None = None
+    draw_theta: bool = True
     vectors: list[VectorMark] = field(default_factory=list)
     scalars: list[ScalarReadout] = field(default_factory=list)
     trace_x_mm: float | None = None

@@ -1,6 +1,7 @@
 """Closed-form calculators that already have tests."""
 
 from PySide6.QtWidgets import (
+    QComboBox,
     QDoubleSpinBox,
     QFormLayout,
     QFrame,
@@ -13,6 +14,7 @@ from PySide6.QtWidgets import (
 )
 
 from mechanismlab.core.exceptions import MechanismLabError
+from mechanismlab.education.lecture_examples import DOF_EXAMPLES
 from mechanismlab.kinematics.dof import planar_mobility, spatial_mobility
 from mechanismlab.kinematics.gears import spur_centre_distance
 from mechanismlab.kinematics.grashof import classify_four_bar
@@ -29,7 +31,7 @@ class CalculationsPage(QWidget):
         layout.addWidget(title)
         note = QLabel(
             "Each result below is the same function the automated tests call. "
-            "Position, velocity and acceleration of a syllabus mechanism appear here only after that model is tested."
+            "Position, velocity and acceleration of a mechanism appear in its workspace once that model is tested."
         )
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -40,7 +42,14 @@ class CalculationsPage(QWidget):
         body_layout = QVBoxLayout(body)
         body_layout.setContentsMargins(0, 0, 0, 0)
         body_layout.setSpacing(14)
-        for block in (self._planar(), self._spatial(), self._grashof(), self._quick(), self._centre()):
+        for block in (
+            self._lecture(),
+            self._planar(),
+            self._spatial(),
+            self._grashof(),
+            self._quick(),
+            self._centre(),
+        ):
             body_layout.addWidget(block)
         body_layout.addStretch(1)
         scroll.setWidget(body)
@@ -76,6 +85,26 @@ class CalculationsPage(QWidget):
         layout.addLayout(form)
         layout.addWidget(button)
         return widget
+
+    def _lecture(self) -> QWidget:
+        form = QFormLayout()
+        self._examples = DOF_EXAMPLES
+        choice = QComboBox()
+        for example in DOF_EXAMPLES:
+            choice.addItem(example.title)
+        form.addRow("Figure", choice)
+        button = QPushButton("Work this lecture example")
+        button.clicked.connect(lambda: self._show_lecture(choice.currentIndex()))
+        return self._block("Lecture examples — how many degrees of freedom?", form, button)
+
+    def _show_lecture(self, index: int) -> None:
+        example = self._examples[index]
+        solved = planar_mobility(example.n, example.j1, example.j2)
+        note = (
+            "Each 1-DOF joint removes two planar freedoms, so j1 is multiplied by 2. "
+            "A slide that writes M = 3(n − 1) − j1 − j2 has left that factor out."
+        )
+        self.output.setPlainText(example.picture + "\n\n" + note + "\n\n" + solved.as_text())
 
     def _planar(self) -> QWidget:
         form = QFormLayout()

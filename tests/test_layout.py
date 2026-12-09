@@ -4,7 +4,7 @@ import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtWidgets import QApplication, QGraphicsTextItem
+from PySide6.QtWidgets import QApplication, QGraphicsSimpleTextItem, QGraphicsTextItem
 
 from mechanismlab.data.database import Database
 from mechanismlab.data.repository import Repository
@@ -34,10 +34,15 @@ def test_workspace_regions_do_not_cover_each_other(tmp_path):
     for earlier, later in zip(transport, transport[1:]):
         assert not _overlap(earlier, later)
     page = window.pages["workspace"]
-    assert page.view.height() >= 180
-    assert page.tabs.height() >= 140
+    assert page.view.height() >= 160
+    assert page.tabs.height() >= 300
+    assert page.graphs.canvas.height() >= 180
     assert page.playback_bar.height() >= 60
-    texts = [item for item in page.view.scene.items() if isinstance(item, QGraphicsTextItem)]
+    texts = [
+        item
+        for item in page.view.scene.items()
+        if isinstance(item, (QGraphicsTextItem, QGraphicsSimpleTextItem))
+    ]
     assert len(texts) < 40
     window.close()
     database.close()

@@ -64,4 +64,4 @@ Each course outcome has three questions. Submitting a quiz stores the score in t
 
 ## Still open
 
-The worm diameter on screen is a display size, because the syllabus parameters do not fix it. Changing `CONTENT_REVISION` (now `phase9-r1`) rebuilds the database and clears saved observations and quiz scores. The Windows build is a portable folder, not an Inno Setup installer. The iPad file is a steering viewer, not the full quiz and report laboratory.
+The worm diameter on screen is a display size, because the syllabus parameters do not fix it. Changing `CONTENT_REVISION` (now `unit1-examples-r1`) rebuilds the database and clears saved observations and quiz scores. The Windows build is a portable folder, not an Inno Setup installer. The iPad file is a steering viewer, not the full quiz and report laboratory.

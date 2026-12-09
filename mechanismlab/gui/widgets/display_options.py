@@ -1,8 +1,7 @@
 """Switches for what the schematic draws."""
 
-from PySide6.QtCore import Signal
-from PySide6.QtWidgets import QCheckBox, QFormLayout, QPushButton, QSlider, QVBoxLayout, QWidget
-from PySide6.QtCore import Qt
+from PySide6.QtCore import Qt, Signal
+from PySide6.QtWidgets import QCheckBox, QFormLayout, QPushButton, QSizePolicy, QSlider, QVBoxLayout, QWidget
 
 
 class DisplayOptions(QWidget):
@@ -12,8 +11,9 @@ class DisplayOptions(QWidget):
         super().__init__()
         layout = QVBoxLayout(self)
         form = QFormLayout()
+        self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
         self.solid = self._check("Solid 3D view", True)
-        self.dimensions = self._check("Dimensions", True)
+        self.dimensions = self._check("Lengths", True)
         self.labels = self._check("Labels", True)
         self.velocity = self._check("Velocity vectors", True)
         self.acceleration = self._check("Acceleration vectors", True)
@@ -42,6 +42,7 @@ class DisplayOptions(QWidget):
 
     def _check(self, text: str, checked: bool) -> QCheckBox:
         box = QCheckBox(text)
+        box.setMinimumHeight(24)
         box.setChecked(checked)
         box.toggled.connect(lambda: self.changed.emit())
         return box

@@ -9,9 +9,12 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QKeySequence, QShortcut
 from PySide6.QtWidgets import (
     QFileDialog,
+    QFrame,
     QHBoxLayout,
     QLabel,
     QMessageBox,
+    QScrollArea,
+    QSizePolicy,
     QSplitter,
     QTabWidget,
     QVBoxLayout,
@@ -65,7 +68,7 @@ class WorkspacePage(QWidget):
         self.banner = QLabel()
         self.banner.setWordWrap(True)
         self.banner.setObjectName("banner")
-        self.banner.setMaximumHeight(78)
+        self.banner.setMaximumHeight(72)
         root.addWidget(self.heading)
         root.addWidget(self.banner)
 
@@ -76,32 +79,32 @@ class WorkspacePage(QWidget):
         centre_layout.setContentsMargins(0, 0, 0, 0)
         centre_layout.setSpacing(6)
         self.view = MechanismView()
-        self.view.setMinimumHeight(260)
+        self.view.setMinimumHeight(180)
         self.playback_bar = PlaybackBar()
         centre_layout.addWidget(self.view, 1)
         centre_layout.addWidget(self.playback_bar)
         split.addWidget(centre)
 
-        side = QSplitter(Qt.Orientation.Vertical)
-        side.setChildrenCollapsible(False)
-        parameter_box = QWidget()
-        parameter_layout = QVBoxLayout(parameter_box)
-        parameter_layout.setContentsMargins(0, 0, 0, 0)
-        parameter_layout.addWidget(QLabel("Parameters"))
+        side_scroll = QScrollArea()
+        side_scroll.setWidgetResizable(True)
+        side_scroll.setFrameShape(QFrame.Shape.NoFrame)
+        side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        side_scroll.setMinimumWidth(280)
+        side_scroll.setMaximumWidth(380)
+        side_host = QWidget()
+        side_layout = QVBoxLayout(side_host)
+        side_layout.setContentsMargins(4, 0, 4, 8)
+        side_layout.addWidget(QLabel("Parameters"))
         self.parameters = ParameterPanel()
-        parameter_layout.addWidget(self.parameters, 1)
-        display_box = QWidget()
-        display_layout = QVBoxLayout(display_box)
-        display_layout.setContentsMargins(0, 0, 0, 0)
-        display_layout.addWidget(QLabel("Display"))
+        self.parameters.setMinimumHeight(150)
+        self.parameters.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        side_layout.addWidget(self.parameters)
+        side_layout.addWidget(QLabel("Display"))
         self.display = DisplayOptions()
-        display_layout.addWidget(self.display, 1)
-        side.addWidget(parameter_box)
-        side.addWidget(display_box)
-        side.setSizes([280, 220])
-        side.setMinimumWidth(280)
-        side.setMaximumWidth(360)
-        split.addWidget(side)
+        self.display.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Minimum)
+        side_layout.addWidget(self.display)
+        side_scroll.setWidget(side_host)
+        split.addWidget(side_scroll)
         split.setStretchFactor(0, 4)
         split.setStretchFactor(1, 0)
         split.setSizes([860, 300])
@@ -110,7 +113,7 @@ class WorkspacePage(QWidget):
         vertical.setChildrenCollapsible(False)
         vertical.addWidget(split)
         self.tabs = QTabWidget()
-        self.tabs.setMinimumHeight(210)
+        self.tabs.setMinimumHeight(340)
         self.results = ResultsPanel()
         self.graphs = GraphPanel()
         self.learning = LearningPanel()
@@ -118,9 +121,10 @@ class WorkspacePage(QWidget):
         self.tabs.addTab(self.graphs, "Graphs")
         self.tabs.addTab(self.learning, "Learning")
         vertical.addWidget(self.tabs)
-        vertical.setStretchFactor(0, 3)
-        vertical.setStretchFactor(1, 2)
-        vertical.setSizes([480, 260])
+        vertical.setStretchFactor(0, 2)
+        vertical.setStretchFactor(1, 3)
+        vertical.setSizes([340, 400])
+        self._vertical = vertical
         root.addWidget(vertical, 1)
 
         self._wire()
@@ -134,6 +138,16 @@ class WorkspacePage(QWidget):
     def showEvent(self, event) -> None:  # noqa: N802
         self.timer.start()
         super().showEvent(event)
+        self._give_the_graph_room()
+
+    def _give_the_graph_room(self) -> None:
+        """Keep the results, graph and learning pane tall enough to read."""
+        total = self._vertical.height()
+        if total < 400:
+            return
+        lower = max(340, int(total * 0.48))
+        upper = max(260, total - lower)
+        self._vertical.setSizes([upper, lower])
 
     def hideEvent(self, event) -> None:  # noqa: N802
         self.timer.stop()
@@ -155,18 +169,15 @@ class WorkspacePage(QWidget):
         self.parameters.set_parameters(records)
         self.learning.set_learning(self.mechanism.learning)
         self.heading.setText(f"{self.mechanism.unit_title}  ·  {self.mechanism.name}")
-        phase = self.mechanism.phase
         if self.model is None:
             self.banner.setText(
-                f"Syllabus name: {self.mechanism.syllabus_name}. "
-                f"Status: not started. The linkage drawing is Phase {phase}. "
-                "The needle is the prescribed input angle, not a substitute for the mechanism. "
-                "Results below are the foundation checks that already have tests."
+                f"{self.mechanism.name}. The linkage drawing is not ready yet. "
+                "The needle is the prescribed input angle. "
+                "Results below are the checks that already have tests."
             )
         else:
             self.banner.setText(
-                f"Syllabus name: {self.mechanism.syllabus_name}. "
-                "Status: validated. The figure is drawn from the kinematic model, "
+                f"{self.mechanism.name}. The figure is drawn from the kinematic model, "
                 "and the graphs sample that same model."
             )
         self.repo.remember_visit(code, self.mechanism.name, self.mechanism.id)
@@ -193,7 +204,7 @@ class WorkspacePage(QWidget):
                 "links_and_joints": "One rigid link and one fixed turning pair.",
                 "degree_of_freedom": "One prescribed rotation.",
                 "governing_equations": "x = r cos θ, y = r sin θ, v = rω, a_n = rω², a_t = 0.",
-                "applications": "Checking the software before a syllabus mechanism is trusted.",
+                "applications": "Checking the software before a mechanism model is trusted.",
                 "advantages": "The result is known before the program runs, so a wrong vector is obvious.",
                 "limitations": "A single rotating link does not exercise closure, Coriolis acceleration or gear teeth.",
                 "engineering_observations": "The arrow lengths on screen are scaled so they fit the view. The numbers in the panel and the CSV file are the true components.",
@@ -203,8 +214,7 @@ class WorkspacePage(QWidget):
         )
         self.heading.setText("Animation pipeline check")
         self.banner.setText(
-            "Verified circular motion. This is not a syllabus mechanism. "
-            "Syllabus topics stay marked not started until their own models and tests exist."
+            "Verified circular motion. This check is not one of the mechanism topics."
         )
         self.repo.remember_visit("pipeline-check", "Animation pipeline check", None)
         self._restart_clock()
@@ -375,11 +385,12 @@ class WorkspacePage(QWidget):
             except MechanismLabError as exc:
                 self.banner.setText(str(exc))
         self.results.show_solutions(solutions)
-        if not frame.valid:
+        if frame.message:
             self.banner.setText(frame.message)
         self.playback_bar.set_fraction(self.playback.fraction(), self.playback.time_s)
         if self.series is not None and self.tabs.currentWidget() is self.graphs:
-            cursor_x = self.playback.time_s if self.graphs.kind.endswith("time") else wrap_degrees(math.degrees(theta))
+            shown = frame.theta_rad
+            cursor_x = self.playback.time_s if self.graphs.kind.endswith("time") else wrap_degrees(math.degrees(shown))
             self.graphs.set_cursor(cursor_x)
 
     def _dial(self, theta: float, omega: float, alpha: float) -> FrameState:

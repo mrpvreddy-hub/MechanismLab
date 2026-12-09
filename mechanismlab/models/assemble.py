@@ -35,7 +35,9 @@ from mechanismlab.kinematics.machines import (
 )
 from mechanismlab.kinematics.slider_crank import analyse_slider_crank, klein_construction
 from mechanismlab.kinematics.straight import hart, pantograph, peaucellier, scott_russell
+from mechanismlab.kinematics.travel import assembly_arcs, rocking_crank
 from mechanismlab.models.concepts import concept_frame
+from mechanismlab.models.spatial import double_hooke_model, hooke_model, oldham_model
 
 
 def _failed(time, theta, omega, alpha, message: str) -> FrameState:
@@ -96,7 +98,7 @@ def frame_for(code: str, params: dict, time: float, theta: float, omega: float, 
         "coriolis": _coriolis,
         "hooke-single": _hooke_single,
         "hooke-double": _hooke_double,
-        "universal-coupling": _hooke_single,
+        "universal-coupling": _universal,
         "davis-steering": _davis,
         "ackermann-steering": _ackermann,
         "correct-steering": _correct_steering,
@@ -446,17 +448,18 @@ def _oldham(params, time, theta, omega, alpha) -> FrameState:
     solved = oldham(float(params["offset_mm"]), float(params["disc_mm"]), theta, omega)
     centre = solved["centre"]
     offset = float(params["offset_mm"])
-    radius = float(params["disc_mm"]) / 2.0
-    tongue = (centre[0] + radius * math.cos(theta), centre[1] + radius * math.sin(theta))
-    other = (centre[0] + radius * math.cos(theta + math.pi / 2), centre[1] + radius * math.sin(theta + math.pi / 2))
+    wires, pivots, faces = oldham_model(offset, float(params["disc_mm"]), theta, centre)
     return FrameState(
-        time_s=time, theta_rad=theta, omega_rad_s=omega, alpha_rad_s2=alpha, message=solved["message"],
+        time_s=time, theta_rad=theta, omega_rad_s=omega, alpha_rad_s2=alpha,
+        message=(
+            "Oldham coupling. The two tongues on the floating disc are at 90°. "
+            "Both shafts turn through the same angle, and the disc centre orbits between them."
+        ),
         presentation="model",
-        links=[
-            Segment("Input tongue", centre[0], centre[1], tongue[0], tongue[1], "input"),
-            Segment("Output tongue", centre[0], centre[1], other[0], other[1], "output"),
-        ],
-        pivots=[Pivot("Shaft 1", 0, 0, True), Pivot("Shaft 2", offset, 0, True), Pivot("Disc", centre[0], centre[1], False)],
+        links=wires,
+        pivots=pivots,
+        solids=faces,
+        draw_theta=False,
         vectors=[VectorMark("v", centre[0], centre[1], solved["v"][0], solved["v"][1], "velocity")],
         scalars=[
             _readout("phi", "Output shaft angle", math.degrees(solved["output_angle"]), "deg", 2),
@@ -467,27 +470,60 @@ def _oldham(params, time, theta, omega, alpha) -> FrameState:
     )
 
 
+def _theta0(params, theta: float) -> float:
+    if "theta0_deg" in params:
+        return math.radians(float(params["theta0_deg"]))
+    return theta
+
+
+_ARC_CACHE: dict[tuple, tuple] = {}
+
+
+def _rock(params, theta: float, omega: float, key: tuple, probe):
+    arcs = _ARC_CACHE.get(key)
+    if arcs is None:
+        arcs = assembly_arcs(probe)
+        _ARC_CACHE[key] = arcs
+    return rocking_crank(theta, omega, _theta0(params, theta), arcs)
+
+
 def _peaucellier(params, time, theta, omega, alpha) -> FrameState:
-    solved = peaucellier(
-        float(params["long_mm"]), float(params["rhombus_mm"]), float(params["crank_mm"]),
-        float(params["fixed_mm"]), theta, omega,
+    long = float(params["long_mm"])
+    side = float(params["rhombus_mm"])
+    crank = float(params["crank_mm"])
+    fixed = float(params["fixed_mm"])
+    angle, crank_omega, note = _rock(
+        params,
+        theta,
+        omega,
+        ("peaucellier", round(long, 3), round(side, 3), round(crank, 3), round(fixed, 3)),
+        lambda sample: peaucellier(long, side, crank, fixed, sample, 0.0),
     )
+    solved = peaucellier(long, side, crank, fixed, angle, crank_omega)
     driven, tracer = solved["driven"], solved["tracer"]
     left, right = solved["side"]
-    fixed = float(params["fixed_mm"])
+    raised = 28.0
     return FrameState(
-        time_s=time, theta_rad=theta, omega_rad_s=omega, alpha_rad_s2=alpha, message=solved["message"],
+        time_s=time, theta_rad=angle, omega_rad_s=crank_omega, alpha_rad_s2=alpha,
+        message=(note + " " if note else "") + solved["message"],
         presentation="model",
+        theta_at=(fixed, 0.0),
         links=[
-            Segment("Long", 0, 0, left[0], left[1], "input"),
-            Segment("Long", 0, 0, right[0], right[1], "input"),
-            Segment("Rhombus", left[0], left[1], driven[0], driven[1], "coupler"),
-            Segment("Rhombus", right[0], right[1], driven[0], driven[1], "coupler"),
-            Segment("Rhombus", left[0], left[1], tracer[0], tracer[1], "output"),
-            Segment("Rhombus", right[0], right[1], tracer[0], tracer[1], "output"),
+            Segment("Long", 0, 0, left[0], left[1], "input", 0.0, raised),
+            Segment("Long", 0, 0, right[0], right[1], "input", 0.0, raised),
+            Segment("Rhombus", left[0], left[1], driven[0], driven[1], "coupler", raised, 0.0),
+            Segment("Rhombus", right[0], right[1], driven[0], driven[1], "coupler", raised, 0.0),
+            Segment("Rhombus", left[0], left[1], tracer[0], tracer[1], "output", raised, 0.0),
+            Segment("Rhombus", right[0], right[1], tracer[0], tracer[1], "output", raised, 0.0),
             Segment("Crank", fixed, 0, driven[0], driven[1], "input"),
         ],
-        pivots=[Pivot("Pole", 0, 0, True), Pivot("Crank pivot", fixed, 0, True), Pivot("Tracer", tracer[0], tracer[1], False)],
+        pivots=[
+            Pivot("Pole", 0, 0, True),
+            Pivot("Crank pivot", fixed, 0, True),
+            Pivot("Left", left[0], left[1], False, raised),
+            Pivot("Right", right[0], right[1], False, raised),
+            Pivot("Tracer", tracer[0], tracer[1], False),
+        ],
         scalars=[
             _readout("product", "OB · OT", solved["product"], "mm²", 1),
             _readout("k", "L² − s²", solved["constant"], "mm²", 1),
@@ -510,25 +546,40 @@ def _ring(cx: float, cy: float, radius: float, name: str, role: str, count: int 
 
 
 def _hart(params, time, theta, omega, alpha) -> FrameState:
-    solved = hart(float(params["long_mm"]), float(params["short_mm"]), theta, omega)
+    long = float(params["long_mm"])
+    short = float(params["short_mm"])
+    angle, crank_omega, note = _rock(
+        params, theta, omega, ("hart", round(long, 3), round(short, 3)), lambda sample: hart(long, short, sample, 0.0)
+    )
+    solved = hart(long, short, angle, crank_omega)
     joint_a, joint_b = solved["A"], solved["B"]
     joint_c, joint_d = solved["C"], solved["D"]
     pin, tracer, pivot = solved["pin"], solved["tracer"], solved["pivot"]
+    raised = 36.0
+    line = solved["line_x"]
     return FrameState(
-        time_s=time, theta_rad=theta, omega_rad_s=omega, alpha_rad_s2=alpha, message=solved["message"],
+        time_s=time, theta_rad=angle, omega_rad_s=crank_omega, alpha_rad_s2=alpha,
+        message=note + " The crossed bars carry the tracer along the vertical rail.",
         presentation="model",
+        theta_at=pivot,
         links=[
             Segment("Crank", pivot[0], pivot[1], pin[0], pin[1], "input"),
-            Segment("Long", joint_a[0], joint_a[1], joint_b[0], joint_b[1], "coupler"),
-            Segment("Short", joint_b[0], joint_b[1], joint_c[0], joint_c[1], "output"),
-            Segment("Long", joint_c[0], joint_c[1], joint_d[0], joint_d[1], "coupler"),
-            Segment("Short", joint_d[0], joint_d[1], joint_a[0], joint_a[1], "output"),
-            Segment("Straight line", solved["line_x"], -40, solved["line_x"], 160, "ground"),
+            Segment("Long AB", joint_a[0], joint_a[1], joint_b[0], joint_b[1], "coupler"),
+            Segment("Short BC", joint_b[0], joint_b[1], joint_c[0], joint_c[1], "output", 0.0, raised),
+            Segment("Long CD", joint_c[0], joint_c[1], joint_d[0], joint_d[1], "coupler", raised, raised),
+            Segment("Short DA", joint_d[0], joint_d[1], joint_a[0], joint_a[1], "output", raised, 0.0),
+            Segment("Rail", line - 7, -160, line - 7, 160, "ground", raised, raised),
+            Segment("Rail", line + 7, -160, line + 7, 160, "ground", raised, raised),
+            Segment("Tracer shoe", tracer[0], tracer[1] - 14, tracer[0], tracer[1] + 14, "output", raised, raised),
         ],
         pivots=[
-            Pivot("Crank pivot", pivot[0], pivot[1], True),
+            Pivot("Crank", pivot[0], pivot[1], True),
             Pivot("Pole", 0, 0, True),
-            Pivot("Tracer", tracer[0], tracer[1], False),
+            Pivot("A", joint_a[0], joint_a[1], False),
+            Pivot("B", joint_b[0], joint_b[1], False),
+            Pivot("C", joint_c[0], joint_c[1], False, raised),
+            Pivot("D", joint_d[0], joint_d[1], False, raised),
+            Pivot("Tracer", tracer[0], tracer[1], False, raised),
         ],
         scalars=[
             _readout("x", "Tracer x", tracer[0], "mm"),
@@ -594,21 +645,19 @@ def _coriolis(params, time, theta, omega, alpha) -> FrameState:
     )
 
 
-def _hooke_single(params, time, theta, omega, alpha) -> FrameState:
+def _hooke_frame(params, time, theta, omega, alpha, housing: bool, message: str) -> FrameState:
     shaft = math.radians(float(params["alpha_deg"]))
     phi = hooke_angle(theta, shaft)
     ratio = hooke_ratio(theta, shaft)
+    wires, pivots, faces, _pin, _arm = hooke_model(shaft, theta, housing)
     return FrameState(
         time_s=time, theta_rad=theta, omega_rad_s=omega, alpha_rad_s2=alpha,
-        message="Single Hooke's joint. tan φ = cos α tan θ.",
+        message=message,
         presentation="model",
-        links=[
-            Segment("Input shaft", -80, 0, 0, 0, "input"),
-            Segment("Output shaft", 0, 0, 80 * math.cos(shaft), 80 * math.sin(shaft), "output"),
-            Segment("Input fork", 0, 0, 28 * math.cos(theta), 28 * math.sin(theta), "coupler"),
-            Segment("Output fork", 0, 0, 28 * math.cos(phi), 28 * math.sin(phi), "output"),
-        ],
-        pivots=[Pivot("Spider", 0, 0, True)],
+        links=wires,
+        pivots=pivots,
+        solids=faces,
+        draw_theta=False,
         scalars=[
             _readout("phi", "Output angle", math.degrees(phi), "deg", 2),
             _readout("ratio", "ω_out / ω_in", ratio, "", 4),
@@ -618,21 +667,47 @@ def _hooke_single(params, time, theta, omega, alpha) -> FrameState:
     )
 
 
+def _hooke_single(params, time, theta, omega, alpha) -> FrameState:
+    return _hooke_frame(
+        params, time, theta, omega, alpha, False,
+        "Single Hooke's joint. The blue fork is the input, the cross is the spider, and the orange fork is the output. "
+        "tan φ = cos α tan θ, so the output speed is not constant.",
+    )
+
+
+def _universal(params, time, theta, omega, alpha) -> FrameState:
+    return _hooke_frame(
+        params, time, theta, omega, alpha, True,
+        "Universal coupling: one Hooke's joint between two flanged shafts. "
+        "The output shaft speeds up and slows down twice per revolution.",
+    )
+
+
 def _hooke_double(params, time, theta, omega, alpha) -> FrameState:
     a1 = math.radians(float(params["alpha1_deg"]))
     a2 = math.radians(float(params["alpha2_deg"]))
     fork = math.radians(float(params["fork_deg"]))
     output, ratio = double_hooke(theta, a1, a2, fork)
+    wires, pivots, faces = double_hooke_model(a1, a2, fork, theta)
+    equal = abs(a1 - a2) <= math.radians(0.2) and abs(fork - math.pi / 2.0) <= math.radians(0.6)
+    if equal:
+        note = (
+            "Double Hooke's joint. The two bends are equal and the intermediate forks are in line, "
+            "so the output shaft turns at the input speed. The middle shaft still fluctuates."
+        )
+    else:
+        note = (
+            "Double Hooke's joint. The output speed is constant only when the two shaft angles are equal "
+            "and the intermediate forks are in the same plane (fork phase 90°)."
+        )
     return FrameState(
         time_s=time, theta_rad=theta, omega_rad_s=omega, alpha_rad_s2=alpha,
-        message="Double Hooke's joint. Equal shaft angles and a 90° fork make the output speed equal the input speed.",
+        message=note,
         presentation="model",
-        links=[
-            Segment("Input", -70, 0, 0, 0, "input"),
-            Segment("Intermediate", 0, 0, 60 * math.cos(a1), 60 * math.sin(a1), "coupler"),
-            Segment("Output", 60 * math.cos(a1), 60 * math.sin(a1), 60 * math.cos(a1) + 70 * math.cos(a1 + a2), 60 * math.sin(a1) + 70 * math.sin(a1 + a2), "output"),
-        ],
-        pivots=[Pivot("Joint 1", 0, 0, True), Pivot("Joint 2", 60 * math.cos(a1), 60 * math.sin(a1), True)],
+        links=wires,
+        pivots=pivots,
+        solids=faces,
+        draw_theta=False,
         scalars=[
             _readout("phi", "Output angle", math.degrees(output), "deg", 2),
             _readout("ratio", "ω_out / ω_in", ratio, "", 4),

@@ -71,4 +71,4 @@ TEXTBOOKS = (
     "Jagadish Lal (2006), Theory of Mechanisms and Machines, 2nd edition, Metropolitan.",
 )
 
-CONTENT_REVISION = "phase9-r1"
+CONTENT_REVISION = "unit1-examples-r1"

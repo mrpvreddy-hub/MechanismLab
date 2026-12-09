@@ -17,7 +17,7 @@ from PySide6.QtWidgets import (
 )
 
 from mechanismlab import __version__
-from mechanismlab.core.constants import APP_SHORT, APP_TITLE, AUTHOR, COLLEGE, COURSE_CODE
+from mechanismlab.core.constants import APP_SHORT, APP_TITLE, AUTHOR, COLLEGE
 from mechanismlab.data.repository import Repository
 from mechanismlab.gui.pages.assessment_page import AssessmentPage
 from mechanismlab.gui.pages.calculations_page import CalculationsPage
@@ -52,7 +52,7 @@ class MainWindow(QMainWindow):
         self.faculty = repo.setting("user_role", "student") == "faculty"
         self.theme_name = repo.setting("theme", "light") or "light"
         self.setWindowTitle(f"{APP_TITLE}  ·  Developed by {AUTHOR}, {COLLEGE}")
-        self.setMinimumSize(1180, 760)
+        self.setMinimumSize(1180, 820)
         self.resize(1440, 900)
         self.statusBar()
 
@@ -65,7 +65,7 @@ class MainWindow(QMainWindow):
         nav.setFixedWidth(250)
         nav_layout = QVBoxLayout(nav)
         nav_layout.setContentsMargins(0, 0, 0, 0)
-        brand = QLabel(f"{APP_SHORT}\n{COURSE_CODE}")
+        brand = QLabel(APP_SHORT)
         brand.setObjectName("brand")
         nav_layout.addWidget(brand)
         scroller = QScrollArea()
@@ -179,7 +179,7 @@ class MainWindow(QMainWindow):
     def _restore_geometry(self) -> None:
         width = int(self.repo.setting("window_w", "1440") or 1440)
         height = int(self.repo.setting("window_h", "900") or 900)
-        self.resize(max(1180, width), max(760, height))
+        self.resize(max(1180, width), max(820, height))
         raw_x = self.repo.setting("window_x")
         raw_y = self.repo.setting("window_y")
         if raw_x is None or raw_y is None:

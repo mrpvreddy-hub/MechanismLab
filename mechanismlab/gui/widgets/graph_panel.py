@@ -26,15 +26,17 @@ PLOTS = [
 class GraphPanel(QWidget):
     def __init__(self) -> None:
         super().__init__()
-        self.figure = Figure(figsize=(6, 2.6), tight_layout=True)
+        self.figure = Figure(figsize=(7.2, 3.4), layout="constrained")
         self.canvas = FigureCanvasQTAgg(self.figure)
+        self.canvas.setMinimumHeight(220)
         self.ax = self.figure.add_subplot(111)
         self.cursor = None
         self.kind = "position_time"
         self.columns: dict | None = None
         self.theme = "light"
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(8, 8, 8, 8)
+        layout.setContentsMargins(8, 6, 8, 4)
+        layout.setSpacing(4)
         row = QHBoxLayout()
         self.selector = QComboBox()
         self.selector.setMinimumWidth(220)
@@ -50,7 +52,7 @@ class GraphPanel(QWidget):
         self.note = QLabel(
             "The graph is computed over one input revolution. Animation speed does not change it."
         )
-        self.note.setWordWrap(True)
+        self.note.setWordWrap(False)
         layout.addWidget(self.note)
         layout.addWidget(self.canvas, 1)
         self._style()

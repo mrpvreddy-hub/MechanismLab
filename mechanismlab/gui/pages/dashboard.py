@@ -12,17 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from mechanismlab.core.constants import (
-    AUTHOR,
-    COLLEGE,
-    COURSE_CODE,
-    COURSE_TITLE,
-    PREREQUISITE,
-    PROGRAMME,
-    REGULATION,
-    SCHEME,
-    SEMESTER,
-)
+from mechanismlab.core.constants import AUTHOR, COLLEGE, COURSE_TITLE
 from mechanismlab.data.repository import Repository
 
 QUICK = [
@@ -61,24 +51,16 @@ class DashboardPage(QWidget):
             if item.widget():
                 item.widget().deleteLater()
         counts = self.repo.counts()
-        title = QLabel(f"{COURSE_CODE}  {COURSE_TITLE}")
+        title = QLabel(COURSE_TITLE)
         title.setObjectName("pageTitle")
         self.layout.addWidget(title)
-        subtitle = QLabel(
-            f"Developed by {AUTHOR}, {COLLEGE}\n"
-            f"{PROGRAMME}  ·  {SEMESTER}  ·  Regulation {REGULATION}\n"
-            f"Prerequisite {PREREQUISITE}. Credits {SCHEME['credits']}. "
-            f"CIE {SCHEME['cie']} + SEE {SCHEME['see']} = {SCHEME['total_marks']}. "
-            f"Hours: L {SCHEME['lecture_hours']}, T {SCHEME['tutorial_hours']}, "
-            f"P {SCHEME['practical_hours']}, SL {SCHEME['self_learning_hours']}, "
-            f"total {SCHEME['total_hours']}."
-        )
+        subtitle = QLabel(f"Developed by {AUTHOR}, {COLLEGE}")
         subtitle.setWordWrap(True)
         self.layout.addWidget(subtitle)
 
         stats = QHBoxLayout()
         for label, value in (
-            ("Syllabus topics", counts["topics"]),
+            ("Topics", counts["topics"]),
             ("Models validated", counts["ready"]),
             ("Topics you have opened", counts["explored"]),
         ):
@@ -97,14 +79,14 @@ class DashboardPage(QWidget):
         pipeline.clicked.connect(self.host.open_pipeline)
         self.layout.addWidget(pipeline, alignment=Qt.AlignmentFlag.AlignLeft)
 
-        self.layout.addWidget(self._heading("Syllabus units"))
+        self.layout.addWidget(self._heading("Units"))
         grid = QGridLayout()
         explored = self.repo.explored_codes()
         for index, unit in enumerate(self.repo.units()):
             topics = self.repo.mechanisms(unit.code)
             seen = sum(1 for topic in topics if topic.code in explored)
             button = QPushButton(
-                f"Unit {unit.number}\n{unit.title}\n{len(topics)} topics  ·  {seen} opened\n{unit.outcomes}"
+                f"Unit {unit.number}\n{unit.title}\n{len(topics)} topics  ·  {seen} opened"
             )
             button.setObjectName("cardButton")
             button.setMinimumHeight(110)

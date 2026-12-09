@@ -11,16 +11,7 @@ from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image, Paragraph, SimpleDocTemplate, Spacer
 
-from mechanismlab.core.constants import (
-    AUTHOR,
-    COLLEGE,
-    COURSE_CODE,
-    COURSE_TITLE,
-    DEPARTMENT,
-    PROGRAMME,
-    REGULATION,
-    SEMESTER,
-)
+from mechanismlab.core.constants import AUTHOR, COLLEGE
 
 
 def write_observation_pdf(path: Path, record: dict[str, str]) -> None:
@@ -31,10 +22,8 @@ def write_observation_pdf(path: Path, record: dict[str, str]) -> None:
     heading = ParagraphStyle("LabHead", parent=styles["Heading2"], fontName="Times-Bold", fontSize=12, spaceBefore=10)
     body = ParagraphStyle("LabBody", parent=styles["BodyText"], fontName="Times-Roman", fontSize=11, leading=15)
     story = [
-        Paragraph(COLLEGE, title),
-        Paragraph(f"Developed by {AUTHOR}", body),
-        Paragraph(f"{DEPARTMENT}<br/>{PROGRAMME}", body),
-        Paragraph(f"{COURSE_CODE} {COURSE_TITLE} · {REGULATION} · {SEMESTER}", body),
+        Paragraph(f"Developed by {AUTHOR}", title),
+        Paragraph(COLLEGE, body),
         Spacer(1, 6 * mm),
         Paragraph("Experiment report", heading),
         Paragraph(
@@ -75,7 +64,7 @@ def write_observation_pdf(path: Path, record: dict[str, str]) -> None:
         rightMargin=18 * mm,
         topMargin=16 * mm,
         bottomMargin=16 * mm,
-        title=f"{COURSE_CODE} observation",
+        title="MechanismLab observation",
         author=f"{AUTHOR}, {COLLEGE}",
     )
     document.build(story)

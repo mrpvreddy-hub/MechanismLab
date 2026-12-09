@@ -215,3 +215,65 @@ def test_coriolis_and_hooke_and_steering():
     linkage = ackermann_inner(15, 2400, 1400, 280)
     assert abs(linkage - inner) < 5.0
     assert abs(linkage - inner) > 0.2
+
+
+def _dot(a, b) -> float:
+    return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
+
+
+def test_hart_and_peaucellier_keep_playing_past_the_pole():
+    hart_model = model_for("hart", {row["key"]: row["value"] for row in next(item for item in MECHANISMS if item["code"] == "hart")["params"]})
+    xs = []
+    previous = None
+    for step in range(50):
+        frame = hart_model.evaluate(step * 0.05, 110.0, 2.0, 1)
+        assert frame.valid
+        xs.append(frame.x_mm)
+        if previous is not None:
+            assert abs(frame.theta_rad - previous) < 0.2
+        previous = frame.theta_rad
+    assert max(xs) - min(xs) < 0.05
+    blocked, _params = _at("hart", 180)
+    assert blocked.valid
+    assert blocked.x_mm == pytest.approx(xs[0], abs=0.05)
+
+    straight, _params = _at("peaucellier", 25)
+    through_pole, _params = _at("peaucellier", 180)
+    assert straight.valid and through_pole.valid
+    assert through_pole.x_mm == pytest.approx(straight.x_mm, abs=0.05)
+
+
+def test_hooke_spider_is_a_cross_and_the_couplings_are_solids():
+    from mechanismlab.models.spatial import hooke_model
+
+    for degrees in (0, 25, 70, 140):
+        _wires, _pivots, faces, pin, arm = hooke_model(math.radians(30), math.radians(degrees), False)
+        assert _dot(pin, arm) == pytest.approx(0.0, abs=1e-8)
+        assert _dot(pin, (1.0, 0.0, 0.0)) == pytest.approx(0.0, abs=1e-8)
+        assert len(faces) > 20
+    single, _params = _at("hooke-single", 40)
+    universal, _params = _at("universal-coupling", 40)
+    paired, _params = _at("hooke-double", 55)
+    coupling, coupling_params = _at("oldham-coupling", 35)
+    assert all(frame.valid and len(frame.solids) > 20 for frame in (single, universal, paired, coupling))
+    assert any(point[2] != 0 for face in single.solids for point in face.points)
+    ratio = next(item for item in paired.scalars if item.key == "ratio")
+    assert ratio.value == pytest.approx(1.0, abs=1e-6)
+    centre = oldham(coupling_params["offset_mm"], coupling_params["disc_mm"], math.radians(35), 2.0)["centre"]
+    assert coupling.x_mm == pytest.approx(centre[0])
+    assert coupling.y_mm == pytest.approx(centre[1])
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from mechanismlab.gui.widgets.mechanism_view import MechanismView
+
+    app = QApplication.instance() or QApplication([])
+    view = MechanismView()
+    hart_frame, _params = _at("hart", 110)
+    cell_frame, _params = _at("peaucellier", 25)
+    for frame in (single, universal, paired, coupling, hart_frame, cell_frame):
+        view.render_frame(frame)
+        app.processEvents()
+        assert len(view.scene.items()) > 8

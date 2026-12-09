@@ -35,7 +35,7 @@ class UnitPage(QWidget):
         search_row.addWidget(self.search)
         layout.addLayout(search_row)
         self.tree = QTreeWidget()
-        self.tree.setHeaderLabels(["Topic", "Syllabus wording", "Status", "Phase", "Mobility"])
+        self.tree.setHeaderLabels(["Topic", "Also known as", "Status", "Phase", "Mobility"])
         self.tree.itemDoubleClicked.connect(self._open)
         layout.addWidget(self.tree, 1)
         hint = QLabel("Double-click a topic to open its workspace. A topic stays 'Not started' until its model and tests exist.")
@@ -46,7 +46,7 @@ class UnitPage(QWidget):
     def refresh(self) -> None:
         unit = next(item for item in self.repo.units() if item.code == self.unit_code)
         self.title.setText(f"Unit {unit.number}  ·  {unit.title}")
-        self.summary.setText(f"{unit.summary}  Course outcomes: {unit.outcomes}.")
+        self.summary.setText(unit.summary)
         self.tree.clear()
         modules: dict[str, QTreeWidgetItem] = {}
         for mechanism in self.repo.mechanisms(self.unit_code):

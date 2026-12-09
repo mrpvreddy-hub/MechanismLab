@@ -19,6 +19,18 @@ from PySide6.QtWidgets import (
 from mechanismlab.assessment import grade
 from mechanismlab.data.repository import Repository
 
+_QUIZ_TITLES = {
+    "A9313.1": "Links, pairs and inversions",
+    "A9313.2": "Position, velocity and acceleration",
+    "A9313.3": "Selecting a mechanism",
+    "A9313.4": "Gears",
+    "A9313.5": "Cams",
+}
+
+
+def _quiz_title(code: str) -> str:
+    return _QUIZ_TITLES.get(code, "Quiz")
+
 
 class AssessmentPage(QWidget):
     def __init__(self, repo: Repository, host) -> None:
@@ -32,8 +44,7 @@ class AssessmentPage(QWidget):
         title.setObjectName("pageTitle")
         layout.addWidget(title)
         note = QLabel(
-            "Each quiz follows one course outcome. Choose one answer for every question, then submit. "
-            "The score is stored on this computer."
+            "Choose one answer for every question, then submit. The score is stored on this computer."
         )
         note.setWordWrap(True)
         layout.addWidget(note)
@@ -56,7 +67,7 @@ class AssessmentPage(QWidget):
         buttons = QHBoxLayout()
         submit = QPushButton("Submit this quiz")
         submit.clicked.connect(self._submit)
-        topic = QPushButton("Open the first topic of this outcome")
+        topic = QPushButton("Open a related topic")
         topic.clicked.connect(self._open)
         buttons.addWidget(submit)
         buttons.addWidget(topic)
@@ -71,7 +82,7 @@ class AssessmentPage(QWidget):
         self.list.clear()
         for row in self.rows:
             count = self.repo.question_count(row["id"])
-            self.list.addItem(f"{row['code']}  ·  {count} questions")
+            self.list.addItem(f"{_quiz_title(row['code'])}  ·  {count} questions")
         self.list.blockSignals(False)
         if self.rows:
             self.list.setCurrentRow(0)
@@ -128,7 +139,7 @@ class AssessmentPage(QWidget):
         self.repo.save_result(self.rows[index]["id"], score, maximum, detail)
         header = f"Score {score:g} / {maximum:g}"
         self.detail.setPlainText(header + "\n\n" + "\n".join(lines))
-        self.host.status(f"{self.rows[index]['code']}: {header}")
+        self.host.status(f"{_quiz_title(self.rows[index]['code'])}: {header}")
 
     def _open(self) -> None:
         index = self.list.currentRow()
@@ -138,4 +149,4 @@ class AssessmentPage(QWidget):
         if topics:
             self.host.open_mechanism(topics[0].code)
         else:
-            self.host.status("No topic is mapped to this outcome.")
+            self.host.status("No topic is linked to this quiz.")
