@@ -1,0 +1,33 @@
+QWidget { color: #E7EEF4; font-family: "Segoe UI"; font-size: 13px; }
+QMainWindow, QScrollArea, QStackedWidget { background: #12171C; }
+QFrame#nav, QFrame#nav QScrollArea, QFrame#nav QWidget#navMenu { background: #0D1216; border: none; }
+QLabel#brand { color: #F8FAFC; font-size: 18px; font-weight: 700; padding: 16px 12px 8px 12px; }
+QLabel#navFoot { color: #E6D3AE; padding: 12px 14px 16px 14px; font-size: 12px; }
+QPushButton#navButton {
+    text-align: left; padding: 9px 12px; margin: 2px 8px; border: none; border-radius: 8px;
+    color: #E7EEF4; background: transparent;
+}
+QPushButton#navButton:hover { background: #1C242C; }
+QPushButton#navButton:checked { background: #0F766E; color: white; }
+QLabel#pageTitle { font-size: 22px; font-weight: 700; color: #F8FAFC; }
+QLabel#sectionTitle { font-size: 15px; font-weight: 600; color: #5EEAD4; }
+QLabel#statValue { font-size: 28px; font-weight: 700; color: #2DD4BF; }
+QLabel#roleBadge { background: #134E4A; color: #CCFBF1; border-radius: 8px; padding: 4px 10px; }
+QLabel#banner { background: #3F2E12; color: #FDE68A; border: 1px solid #92400E; border-radius: 8px; padding: 8px; }
+QFrame#card { background: #1C242C; border: 1px solid #2E3A44; border-radius: 12px; }
+QPushButton#cardButton {
+    text-align: left; padding: 14px; background: #1C242C; color: #E7EEF4; border: 1px solid #2E3A44; border-radius: 12px;
+}
+QPushButton#cardButton:hover { border-color: #2DD4BF; }
+QPushButton { background: #0F766E; color: white; border: none; border-radius: 8px; padding: 7px 12px; }
+QPushButton:hover { background: #115E59; }
+QLineEdit, QDoubleSpinBox, QSpinBox, QComboBox, QTextEdit, QTextBrowser, QListWidget, QTreeWidget, QTableWidget {
+    background: #1C242C; border: 1px solid #2E3A44; border-radius: 6px; padding: 4px; color: #E7EEF4;
+}
+QHeaderView::section { background: #1C242C; color: #E7EEF4; padding: 4px; border: none; }
+QTabWidget::pane { border: 1px solid #2E3A44; background: #1C242C; }
+QTabBar::tab { background: #12171C; color: #9AABBA; padding: 8px 14px; }
+QTabBar::tab:selected { background: #1C242C; color: #5EEAD4; }
+QSplitter::handle { background: #2E3A44; }
+QStatusBar { background: #12171C; color: #9AABBA; }
+QMessageBox { background: #1C242C; }

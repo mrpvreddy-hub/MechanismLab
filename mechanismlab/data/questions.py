@@ -1,0 +1,145 @@
+"""Short questions for the five A9313 outcomes.
+
+Each answer is the option text. The numbers are the same relations the models test.
+"""
+
+from __future__ import annotations
+
+# (outcome code, prompt, options, answer, explanation, marks)
+QUESTIONS: list[tuple[str, str, list[str], str, str, float]] = [
+    (
+        "A9313.1",
+        "A planar four-bar has four links and four turning pairs. What is its mobility?",
+        ["0", "1", "2", "3"],
+        "1",
+        "F = 3(n − 1) − 2 j1 − j2 = 3(4 − 1) − 2×4 = 1.",
+        1,
+    ),
+    (
+        "A9313.1",
+        "The centre of the Oldham disc traces",
+        [
+            "a straight line",
+            "a circle whose diameter is the shaft offset",
+            "an ellipse with the offset as one axis",
+            "a fixed point",
+        ],
+        "a circle whose diameter is the shaft offset",
+        "The disc centre is (e cos²θ, e cosθ sinθ), which lies on a circle of diameter e.",
+        1,
+    ),
+    (
+        "A9313.1",
+        "A turning pair between two links allows",
+        ["one translation", "one rotation", "a screw advance", "no relative motion"],
+        "one rotation",
+        "A turning pair has one degree of freedom: rotation about the pin axis.",
+        1,
+    ),
+    (
+        "A9313.2",
+        "An inline slider-crank is at the outer dead centre, θ = 0. The slider velocity is",
+        ["r ω", "0", "ω² r", "r ω (1 + r/l)"],
+        "0",
+        "s = r cos θ + l cos φ. At θ = 0 the slider is at the end of the stroke and its velocity is zero.",
+        1,
+    ),
+    (
+        "A9313.2",
+        "At that same outer dead centre, the slider acceleration is",
+        ["0", "−ω² r", "−ω² r (1 + r/l)", "ω² r (1 + r/l)"],
+        "−ω² r (1 + r/l)",
+        "Differentiating the closure twice and setting θ = 0 gives a = −ω² r (1 + r/l).",
+        1,
+    ),
+    (
+        "A9313.2",
+        "A block slides along a link that rotates at constant ω. The Coriolis acceleration has magnitude",
+        ["ω² r", "ω v", "2 ω v", "v² / r"],
+        "2 ω v",
+        "The Coriolis term is 2 ω × v_rel. Its magnitude is 2 ω v when the velocity lies along the link.",
+        1,
+    ),
+    (
+        "A9313.3",
+        "Opposite sides of a four-bar are equal, so it is a parallelogram. At a constant crank speed ω the output crank has angular velocity",
+        ["0", "ω", "2 ω", "ω / 2"],
+        "ω",
+        "In the open parallelogram the cranks stay parallel, so ω4 = ω2 and the coupler angular velocity is zero.",
+        1,
+    ),
+    (
+        "A9313.3",
+        "Peaucellier's linkage traces an exact straight line when",
+        [
+            "the crank is longer than the fixed distance",
+            "the crank equals the distance between the fixed pivots",
+            "all four links of the rhombus are unequal",
+            "the tracer is the coupler midpoint",
+        ],
+        "the crank equals the distance between the fixed pivots",
+        "The crank circle then passes through the pole, and the inverse of that circle is a straight line.",
+        1,
+    ),
+    (
+        "A9313.3",
+        "Correct steering of a vehicle requires",
+        ["φ = θ", "cot θ − cot φ = c / b", "tan φ = c / b", "φ + θ = 90°"],
+        "cot θ − cot φ = c / b",
+        "θ is the outer wheel and φ is the inner wheel. The inner wheel turns through the larger angle, so cot θ is greater than cot φ by c / b.",
+        1,
+    ),
+    (
+        "A9313.4",
+        "A spur pair has module 4 mm, 20 teeth and 40 teeth. The external centre distance is",
+        ["60 mm", "80 mm", "120 mm", "240 mm"],
+        "120 mm",
+        "a = m (z1 + z2) / 2 = 4 × (20 + 40) / 2 = 120 mm.",
+        1,
+    ),
+    (
+        "A9313.4",
+        "A compound train has teeth 20, 50, 20 and 50, with gears 2 and 3 fixed together and both meshes external. The train value ω4/ω1 is",
+        ["−0.16", "0.16", "−2.5", "2.5"],
+        "0.16",
+        "(z1/z2) × (z3/z4) = (20/50) × (20/50) = 0.16. Two external meshes leave the sign positive.",
+        1,
+    ),
+    (
+        "A9313.4",
+        "A 20° full-depth pinion meshes with a rack. The smallest pinion that avoids interference has",
+        ["12 teeth", "14 teeth", "18 teeth", "32 teeth"],
+        "18 teeth",
+        "The rack limit is z = 2 / sin²φ. At 20° that value is 17.1, so the smallest whole number is 18.",
+        1,
+    ),
+    (
+        "A9313.5",
+        "Simple-harmonic follower motion is at mid-rise. The displacement and the acceleration are",
+        ["s = 0 and a is greatest", "s = h/2 and a = 0", "s = h and a = 0", "s = h/2 and a is greatest"],
+        "s = h/2 and a = 0",
+        "s = (h/2) (1 − cos(π θ/β)). At θ = β/2 the cosine term is zero, so s = h/2 and the acceleration, which follows the cosine, is zero.",
+        1,
+    ),
+    (
+        "A9313.5",
+        "During the open interval of a uniform-velocity rise, the follower acceleration is",
+        ["constant and largest", "zero", "simple harmonic", "infinite at every angle"],
+        "zero",
+        "s = h θ/β is a straight line, so the velocity is constant and the acceleration is zero between the corners. The corners themselves are shocks.",
+        1,
+    ),
+    (
+        "A9313.5",
+        "For a roller follower the prime-circle radius is",
+        [
+            "the base-circle radius",
+            "the base-circle radius plus the roller radius",
+            "the lift",
+            "the roller radius alone",
+        ],
+        "the base-circle radius plus the roller radius",
+        "The roller centre moves on the prime circle when the lift is zero, one roller radius outside the base circle.",
+        1,
+    ),
+]

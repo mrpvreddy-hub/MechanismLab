@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MechanismLab">
+<title>MechanismLab · Dr. PV Reddy</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: "Segoe UI", -apple-system, sans-serif; color: #1A2332;
+    background: linear-gradient(#F8F4EC, #D5E3EA); min-height: 100vh;
+  }
+  header, main, footer { padding: 16px 18px; }
+  header { background: #1A2332; color: #F8F4EC; }
+  h1 { margin: 0 0 4px; font-size: 1.45rem; }
+  h2 { margin: 18px 0 8px; font-size: 1.05rem; }
+  p, li { line-height: 1.45; }
+  .credit { color: #E6D3AE; margin: 0; }
+  canvas {
+    width: 100%; height: auto; background: #F7FBFC; border-radius: 16px;
+    box-shadow: 0 10px 28px rgba(26, 35, 50, 0.12); touch-action: none;
+  }
+  label { display: block; margin: 12px 0 4px; font-weight: 600; }
+  input[type="range"] { width: 100%; }
+  .modes { display: flex; gap: 8px; flex-wrap: wrap; }
+  button {
+    border: 0; border-radius: 10px; padding: 10px 14px; background: #8C3A2F; color: white;
+    font: inherit;
+  }
+  button.idle { background: #1A2332; }
+  .readout { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+  .readout div { background: white; border-radius: 12px; padding: 10px 12px; }
+  .readout strong { display: block; font-size: 1.15rem; }
+  footer { color: #5C6B76; font-size: 0.92rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MechanismLab</h1>
+  <p class="credit">Developed by Dr. PV Reddy, Vardhaman College of Engineering</p>
+  <p>A9313 Kinematics of Machinery · steering gears, seen from above</p>
+</header>
+<main>
+  <p>This is the iPad copy. In Safari, tap Share, then <strong>Add to Home Screen</strong>. The full quiz, graphs and PDF laboratory stay on the Windows program, because Apple requires a Mac to build an App Store application.</p>
+  <canvas id="yard" width="900" height="620"></canvas>
+  <div class="modes" id="modes"></div>
+  <label id="steerLabel" for="steer">Outer angle θ = 15°</label>
+  <input id="steer" type="range" min="5" max="32" value="15" step="0.5">
+  <div class="readout">
+    <div>Outer angle θ<strong id="outer">15°</strong></div>
+    <div>Inner angle φ<strong id="inner">—</strong></div>
+    <div>Correct inner angle<strong id="ideal">—</strong></div>
+    <div>Turn radius<strong id="radius">—</strong></div>
+  </div>
+  <h2>How to read the picture</h2>
+  <ul>
+    <li>Forward is toward the top. This is a left turn, so both front wheels yaw the same way.</li>
+    <li>The left wheel is the inner wheel. Its angle φ is larger than the outer angle θ.</li>
+    <li>Correct steering is cot θ − cot φ = c / b. The dashed lines are the wheel axes. They meet on the rear-axle line.</li>
+    <li>Davis meets that equation at every angle by using a sliding pair. Ackermann is a four-bar and only comes close.</li>
+  </ul>
+</main>
+<footer>
+  Developed by Dr. PV Reddy, Vardhaman College of Engineering. Wheelbase 2400 mm, king-pin track 1400 mm, the same defaults as the desktop laboratory.
+</footer>
+<script>
+const wheelbase = 2400, track = 1400, arm = track / 5;
+const modes = ["Correct steering", "Davis gear", "Ackermann gear"];
+let mode = 0;
+const canvas = document.getElementById("yard");
+const ctx = canvas.getContext("2d");
+const steer = document.getElementById("steer");
+const modeBox = document.getElementById("modes");
+modes.forEach((name, index) => {
+  const button = document.createElement("button");
+  button.textContent = name;
+  button.onclick = () => { mode = index; draw(); };
+  modeBox.appendChild(button);
+});
+steer.oninput = draw;
+
+function idealInner(outerDeg) {
+  const outer = outerDeg * Math.PI / 180;
+  const cotInner = 1 / Math.tan(outer) - track / wheelbase;
+  return Math.atan(1 / cotInner) * 180 / Math.PI;
+}
+function armEnd(side, angleDeg) {
+  const king = [side * track / 2, wheelbase];
+  const base = Math.atan2(-king[1], -king[0]);
+  const angle = base + side * angleDeg * Math.PI / 180;
+  return [king, [king[0] + arm * Math.cos(angle), king[1] + arm * Math.sin(angle)]];
+}
+function ackermann(outerDeg) {
+  const straightL = armEnd(-1, 0)[1], straightR = armEnd(1, 0)[1];
+  const rod = Math.hypot(straightR[0] - straightL[0], straightR[1] - straightL[1]);
+  const outerEnd = armEnd(1, outerDeg)[1];
+  const miss = (phi) => {
+    const end = armEnd(-1, phi)[1];
+    return Math.hypot(end[0] - outerEnd[0], end[1] - outerEnd[1]) - rod;
+  };
+  let lo = -45, hi = 45;
+  for (let i = 0; i < 50; i++) {
+    const mid = 0.5 * (lo + hi);
+    if (miss(lo) * miss(mid) <= 0) hi = mid; else lo = mid;
+  }
+  return Math.abs(0.5 * (lo + hi));
+}
+function draw() {
+  const outer = Number(steer.value);
+  const ideal = idealInner(outer);
+  const inner = mode === 2 ? ackermann(outer) : ideal;
+  const radius = wheelbase / Math.tan(outer * Math.PI / 180) - track / 2;
+  document.getElementById("steerLabel").textContent = "Outer angle θ = " + outer.toFixed(1) + "°";
+  document.getElementById("outer").textContent = outer.toFixed(1) + "°";
+  document.getElementById("inner").textContent = inner.toFixed(1) + "°";
+  document.getElementById("ideal").textContent = ideal.toFixed(1) + "°";
+  document.getElementById("radius").textContent = (radius / 1000).toFixed(2) + " m";
+  [...modeBox.children].forEach((button, index) => button.className = index === mode ? "" : "idle");
+
+  const width = canvas.width, height = canvas.height;
+  ctx.clearRect(0, 0, width, height);
+  const scale = Math.min(width, height) / 4200;
+  const originX = width / 2, originY = height - 70;
+  toX = (x) => originX + x * scale;
+  toY = (y) => originY - y * scale;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.strokeStyle = "#4B5563";
+  ctx.lineWidth = 8;
+  ctx.strokeRect(X(-track * 0.22), Y(wheelbase * 0.84), track * 0.44 * scale, wheelbase * 0.68 * scale);
+  ctx.beginPath();
+  ctx.moveTo(X(-track / 2), Y(wheelbase));
+  ctx.lineTo(X(track / 2), Y(wheelbase));
+  ctx.moveTo(X(-track / 2), Y(0));
+  ctx.lineTo(X(track / 2), Y(0));
+  ctx.strokeStyle = "#0F4C81";
+  ctx.stroke();
+  wheel(track / 2, wheelbase, outer, "#9A3412");
+  wheel(-track / 2, wheelbase, inner, "#9A3412");
+  wheel(track / 2, 0, 0, "#1C2833");
+  wheel(-track / 2, 0, 0, "#1C2833");
+  if (mode === 2) linkage(1, outer, -1, inner, "#0F766E");
+  if (mode === 1) linkage(1, outer, -1, inner, "#0F4C81");
+  ctx.setLineDash([10, 8]);
+  ctx.strokeStyle = "#8C3A2F";
+  ctx.lineWidth = 2;
+  axis(track / 2, outer);
+  axis(-track / 2, inner);
+  ctx.setLineDash([]);
+  ctx.fillStyle = "#1A2332";
+  ctx.font = "600 22px Segoe UI, sans-serif";
+  ctx.fillText("Forward", X(-70), Y(wheelbase + 280));
+  ctx.font = "16px Segoe UI, sans-serif";
+  ctx.fillText("Inner φ  " + inner.toFixed(1) + "°", X(-track / 2 - 40), Y(wheelbase + 210));
+  ctx.fillText("Outer θ  " + outer.toFixed(1) + "°", X(track / 2 - 40), Y(wheelbase + 210));
+  ctx.fillText(modes[mode], 24, 36);
+}
+function wheel(x, y, angle, color) {
+  const heading = (90 + angle) * Math.PI / 180;
+  const half = 180;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(X(x - half * Math.cos(heading)), Y(y - half * Math.sin(heading)));
+  ctx.lineTo(X(x + half * Math.cos(heading)), Y(y + half * Math.sin(heading)));
+  ctx.stroke();
+}
+function linkage(sideA, angleA, sideB, angleB, color) {
+  const a = armEnd(sideA, angleA), b = armEnd(sideB, angleB);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(X(a[0][0]), Y(a[0][1]));
+  ctx.lineTo(X(a[1][0]), Y(a[1][1]));
+  ctx.lineTo(X(b[1][0]), Y(b[1][1]));
+  ctx.lineTo(X(b[0][0]), Y(b[0][1]));
+  ctx.stroke();
+}
+function axis(x, angle) {
+  const heading = (90 + angle) * Math.PI / 180;
+  const axle = heading + Math.PI / 2;
+  ctx.beginPath();
+  ctx.moveTo(X(x), Y(wheelbase));
+  ctx.lineTo(X(x + 900 * Math.cos(axle)), Y(wheelbase + 900 * Math.sin(axle)));
+  ctx.stroke();
+}
+let toX = (x) => x;
+let toY = (y) => y;
+function X(x) { return toX(x); }
+function Y(y) { return toY(y); }
+draw();
+</script>
+</body>
+</html>
